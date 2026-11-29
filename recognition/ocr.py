@@ -2,8 +2,10 @@
 import shutil
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 from automation.adb import take_screenshot
+from config import DATA_DIR
 
 
 def available_languages():
@@ -63,3 +65,29 @@ def recognize(image_path=None, language=None, device_serial=None):
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or "OCR 识别失败")
     return result.stdout.strip() or "没有识别到文字，请检查图片清晰度和语言数据。"
+
+
+
+def save_ocr_text(text, output_path=None):
+    """将 OCR 文本保存到本机；默认写入已被 .gitignore 忽略的 data/ocr/。"""
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("OCR 结果为空，没有可保存的文字。")
+
+    if output_path is None:
+        output_dir = DATA_DIR / "ocr"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        path = output_dir / f"ocr_{stamp}.txt"
+    else:
+        path = Path(output_path).expanduser()
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+    try:
+        # 使用独占创建模式，文件已存在时拒绝覆盖，保护旧识别记录。
+        with path.open("x", encoding="utf-8", newline="\\n") as output:
+            output.write(text.strip() + "\\n")
+    except FileExistsError as exc:
+        raise FileExistsError(
+            f"保存文件已存在，为避免覆盖，请换一个文件名：{path}"
+        ) from exc
+    return path

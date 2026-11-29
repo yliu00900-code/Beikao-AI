@@ -7,7 +7,7 @@ import sys
 from automation.adb import check_adb, take_screenshot
 from automation.diagnostics import run_diagnostics
 from automation.gesture import swipe_next
-from recognition.ocr import recognize
+from recognition.ocr import recognize, save_ocr_text
 from database.questions import add_wrong, list_wrong
 
 
@@ -22,6 +22,8 @@ def build_parser():
     ocr.add_argument("--image", help="识别本地图片路径；不指定则截图")
     ocr.add_argument("--lang", help="指定语言，例如 chi_sim+eng；默认自动检测")
     ocr.add_argument("--device", help="多台设备时指定 ADB 序列号")
+    ocr.add_argument("--save", action="store_true", help="将识别文本保存到本机 data/ocr/ 目录")
+    ocr.add_argument("--output", help="指定文本保存路径；提供后自动保存，且不会覆盖已有文件")
     add = sub.add_parser("add-wrong", help="手动添加错题")
     add.add_argument("--question", required=True)
     add.add_argument("--answer", default="")
@@ -43,7 +45,12 @@ def main():
         elif args.command == "screenshot":
             print(f"截图已保存：{take_screenshot(args.device)}")
         elif args.command == "ocr":
-            print(recognize(args.image, args.lang, args.device))
+            recognized_text = recognize(args.image, args.lang, args.device)
+            print(recognized_text)
+            if args.save or args.output:
+                saved_path = save_ocr_text(recognized_text, args.output)
+                print(f"识别文本已保存到本机：{saved_path}")
+                print("保存文件仅在本机；请勿上传包含个人答题数据的文件到公开仓库。")
         elif args.command == "add-wrong":
             print(f"已记录错题，编号：{add_wrong(args.question, args.answer, args.note)}")
         elif args.command == "list-wrong":

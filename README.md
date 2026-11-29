@@ -105,6 +105,28 @@ python main.py swipe-next --device 设备序列号 --confirm
 
 不加 `--confirm` 时，程序会拒绝执行；多设备未指定 `--device` 时也会拒绝执行。请先在 `config.py` 校准坐标。截图和 OCR 都在手机本地执行，不会向外发送图片。
 
+### 保存 OCR 识别结果（仅本机）
+
+默认只在终端显示识别文字，不会自动保存。若希望保留本次结果，可以添加 `--save`：
+
+```bash
+python main.py ocr --save
+```
+
+默认保存到 `data/ocr/`，文件名带时间戳；该目录已在 `.gitignore` 中忽略，不会被 Git 正常提交。识别手机已有图片时也可以保存：
+
+```bash
+python main.py ocr --image ~/storage/downloads/question.png --save
+```
+
+也可以指定保存位置，提供 `--output` 后会自动保存：
+
+```bash
+python main.py ocr --image ~/storage/downloads/question.png --output ~/storage/downloads/识别结果.txt
+```
+
+如果目标文件已经存在，程序会拒绝覆盖。OCR 文本可能包含题目或个人答题信息，请只保存在自己的手机中，不要上传到公开仓库。
+
 ## 测试
 
 ```bash
