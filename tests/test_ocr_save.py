@@ -2,7 +2,6 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 from recognition.ocr import save_ocr_text
 import recognition.ocr as ocr
@@ -35,7 +34,7 @@ class SaveOcrTextTests(unittest.TestCase):
     def test_existing_file_is_never_overwritten(self):
         target = self.root / "existing.txt"
         target.write_text("旧记录", encoding="utf-8")
-        with self.assertRaisesRegex(FileExistsError, "拒绝覆盖"):
+        with self.assertRaisesRegex(FileExistsError, "避免覆盖"):
             save_ocr_text("新记录", target)
         self.assertEqual(target.read_text(encoding="utf-8"), "旧记录")
 
@@ -44,5 +43,5 @@ class SaveOcrTextTests(unittest.TestCase):
             save_ocr_text("   ", self.root / "empty.txt")
 
 
-if __ocr_test__ == "__main__":
+if __name__ == "__main__":
     unittest.main()
