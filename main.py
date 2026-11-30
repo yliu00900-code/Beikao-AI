@@ -46,11 +46,16 @@ def main():
             print(f"截图已保存：{take_screenshot(args.device)}")
         elif args.command == "ocr":
             recognized_text = recognize(args.image, args.lang, args.device)
-            print(recognized_text)
-            if args.save or args.output:
-                saved_path = save_ocr_text(recognized_text, args.output)
-                print(f"识别文本已保存到本机：{saved_path}")
-                print("保存文件仅在本机；请勿上传包含个人答题数据的文件到公开仓库。")
+            if recognized_text:
+                print(recognized_text)
+                if args.save or args.output:
+                    saved_path = save_ocr_text(recognized_text, args.output)
+                    print(f"识别文本已保存到本机：{saved_path}")
+                    print("保存文件仅在本机；请勿上传包含个人答题数据的文件到公开仓库。")
+            else:
+                print("没有识别到文字，请检查图片清晰度和语言数据。")
+                if args.save or args.output:
+                    print("未保存空识别结果。")
         elif args.command == "add-wrong":
             print(f"已记录错题，编号：{add_wrong(args.question, args.answer, args.note)}")
         elif args.command == "list-wrong":
