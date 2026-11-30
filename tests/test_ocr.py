@@ -9,8 +9,8 @@ from recognition.ocr import available_languages, select_language, recognize
 
 class SelectLanguageTests(unittest.TestCase):
     def test_available_languages_parses_tesseract_output(self):
-        result = mock.Mock(returncode=0, stdout='List of available languages in "tessdata" (2):\neng\nchi_sim\n', stderr='')
-        with mock.patch('recognition.ocr.shutil.which', return_value='/usr/bin/tesseract'), \
+        result = mock.Mock(returncode=0, stdout='List of available languages in "tessdata" (2):\\neng\\nchi_sim\\n', stderr='')
+        with mock.patch('recognition.ocr.shutil.which', return_value='/usr/bin/tesseract'), \\
              mock.patch('recognition.ocr.subprocess.run', return_value=result):
             self.assertEqual(available_languages(), ['eng', 'chi_sim'])
 
@@ -34,10 +34,10 @@ class SelectLanguageTests(unittest.TestCase):
 class RecognizeTests(unittest.TestCase):
     def test_local_image_does_not_request_adb_screenshot(self):
         with tempfile.NamedTemporaryFile(suffix=".png") as image_file:
-            mocked = mock.Mock(return_value=mock.Mock(returncode=0, stdout="Test OCR\n", stderr=""))
-            with mock.patch("recognition.ocr.available_languages", return_value=["eng"]), \
-                 mock.patch("recognition.ocr.take_screenshot") as screenshot, \
-                 mock.patch("recognition.ocr.subprocess.run", mocked), \
+            mocked = mock.Mock(return_value=mock.Mock(returncode=0, stdout="Test OCR\\n", stderr=""))
+            with mock.patch("recognition.ocr.available_languages", return_value=["eng"]), \\
+                 mock.patch("recognition.ocr.take_screenshot") as screenshot, \\
+                 mock.patch("recognition.ocr.subprocess.run", mocked), \\
                  contextlib.redirect_stderr(io.StringIO()) as warnings:
                 result = recognize(image_file.name)
             screenshot.assert_not_called()
@@ -56,11 +56,19 @@ class RecognizeTests(unittest.TestCase):
     def test_language_option_passes_to_tesseract(self):
         with tempfile.NamedTemporaryFile(suffix=".png") as image_file:
             mocked = mock.Mock(return_value=mock.Mock(returncode=0, stdout="中文", stderr=""))
-            with mock.patch("recognition.ocr.available_languages", return_value=["chi_sim", "eng"]), \
+            with mock.patch("recognition.ocr.available_languages", return_value=["chi_sim", "eng"]), \\
                  mock.patch("recognition.ocr.subprocess.run", mocked):
                 result = recognize(image_file.name, "chi_sim+eng")
             self.assertEqual(result, "中文")
             self.assertEqual(mocked.call_args.args[0][-1], "chi_sim+eng")
+
+    def test_empty_tesseract_output_returns_empty_string(self):
+        with tempfile.NamedTemporaryFile(suffix=".png") as image_file:
+            mocked = mock.Mock(return_value=mock.Mock(returncode=0, stdout="  \\n", stderr=""))
+            with mock.patch("recognition.ocr.available_languages", return_value=["chi_sim", "eng"]), \\
+                 mock.patch("recognition.ocr.subprocess.run", mocked):
+                result = recognize(image_file.name, "chi_sim+eng")
+            self.assertEqual(result, "")
 
 
 if __name__ == "__main__":
