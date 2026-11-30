@@ -1,4 +1,4 @@
-"""CLI 错误提示测试：常见环境问题应给出简洁中文提示。"""
+"""CLI 错误提示与 OCR 空结果处理测试。"""
 import contextlib
 import io
 import sqlite3
@@ -54,6 +54,17 @@ class CliErrorHandlingTests(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertIn("诊断完成", stdout)
         self.assertEqual(stderr, "")
+
+    def test_empty_ocr_result_is_not_saved(self):
+        with mock.patch("main.recognize", return_value=""), \\
+             mock.patch("main.save_ocr_text") as save:
+            exit_code, stdout, stderr = self.invoke(["ocr", "--save"])
+
+        self.assertEqual(exit_code, 0)
+        self.assertIn("没有识别到文字", stdout)
+        self.assertIn("未保存空识别结果", stdout)
+        self.assertEqual(stderr, "")
+        save.assert_not_called()
 
 
 if __name__ == "__main__":
