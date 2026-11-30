@@ -84,8 +84,8 @@ def save_ocr_text(text, output_path=None):
 
     try:
         # 使用独占创建模式，文件已存在时拒绝覆盖，保护旧识别记录。
-        with path.open("x", encoding="utf-8", newline="\\n") as output:
-            output.write(text.strip() + "\\n")
+        with path.open("x", encoding="utf-8", newline="\n") as output:
+            output.write(text.strip() + "\n")
     except FileExistsError as exc:
         raise FileExistsError(
             f"保存文件已存在，为避免覆盖，请换一个文件名：{path}"
