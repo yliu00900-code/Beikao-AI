@@ -45,7 +45,7 @@ def select_language(requested, languages):
 
 
 def recognize(image_path=None, language=None, device_serial=None):
-    """识别指定图片，或先截取 ADB 设备屏幕再识别；所有数据只在本机处理。"""
+    """识别指定图片或 ADB 截图；没有识别到文字时返回空字符串。"""
     langs = available_languages()
     selected, warning = select_language(language, langs)
     if warning:
@@ -64,8 +64,8 @@ def recognize(image_path=None, language=None, device_serial=None):
     )
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or "OCR 识别失败")
-    return result.stdout.strip() or "没有识别到文字，请检查图片清晰度和语言数据。"
-
+    # 不把“未识别到文字”的提示伪装成 OCR 内容，避免 --save 保存一条假记录。
+    return result.stdout.strip()
 
 
 def save_ocr_text(text, output_path=None):
@@ -84,8 +84,8 @@ def save_ocr_text(text, output_path=None):
 
     try:
         # 使用独占创建模式，文件已存在时拒绝覆盖，保护旧识别记录。
-        with path.open("x", encoding="utf-8", newline="\n") as output:
-            output.write(text.strip() + "\n")
+        with path.open("x", encoding="utf-8", newline="\\n") as output:
+            output.write(text.strip() + "\\n")
     except FileExistsError as exc:
         raise FileExistsError(
             f"保存文件已存在，为避免覆盖，请换一个文件名：{path}"
