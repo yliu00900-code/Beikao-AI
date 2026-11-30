@@ -56,9 +56,9 @@ class CliErrorHandlingTests(unittest.TestCase):
         self.assertEqual(stderr, "")
 
     def test_empty_ocr_result_is_not_saved(self):
-        with mock.patch("main.recognize", return_value=""), \\
-             mock.patch("main.save_ocr_text") as save:
-            exit_code, stdout, stderr = self.invoke(["ocr", "--save"])
+        with mock.patch("main.recognize", return_value=""):
+            with mock.patch("main.save_ocr_text") as save:
+                exit_code, stdout, stderr = self.invoke(["ocr", "--save"])
 
         self.assertEqual(exit_code, 0)
         self.assertIn("没有识别到文字", stdout)
