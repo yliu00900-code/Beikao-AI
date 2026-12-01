@@ -127,6 +127,22 @@ python main.py ocr --image ~/storage/downloads/question.png --output ~/storage/d
 
 如果目标文件已经存在，程序会拒绝覆盖。OCR 文本可能包含题目或个人答题信息，请只保存在自己的手机中，不要上传到公开仓库。
 
+### 人工核对后保存到错题本
+
+识别并保存 OCR 文本后，可以运行下面的命令进入人工核对流程：
+
+```bash
+python main.py review-ocr
+```
+
+默认会读取 `data/ocr/` 中最新的 `ocr_*.txt` 文件。若 OCR 文本保存在其他位置，可指定文件：
+
+```bash
+python main.py review-ocr --file ~/storage/downloads/识别结果.txt
+```
+
+程序会先显示 OCR 原文，再让你修改题目内容、手动填写答案/记录和复习笔记。最后必须输入 `yes` 才会写入本机 SQLite 错题本；输入 `q` 可提前取消，其他确认内容均不会保存。答案不会自动生成，也不会触碰手机屏幕。
+
 ## 测试
 
 ```bash
