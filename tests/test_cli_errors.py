@@ -66,6 +66,19 @@ class CliErrorHandlingTests(unittest.TestCase):
         self.assertEqual(stderr, "")
         save.assert_not_called()
 
+    def test_dry_run_never_sends_touch_command_even_with_confirm(self):
+        with mock.patch("main.preview_swipe", return_value="只读预览") as preview, \
+             mock.patch("main.swipe_next") as swipe:
+            exit_code, stdout, stderr = self.invoke(
+                ["swipe-next", "--dry-run", "--confirm"]
+            )
+
+        self.assertEqual(exit_code, 0)
+        self.assertIn("只读预览", stdout)
+        self.assertEqual(stderr, "")
+        preview.assert_called_once_with(None)
+        swipe.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
