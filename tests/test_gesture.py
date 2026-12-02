@@ -1,7 +1,7 @@
 import unittest
 from unittest import mock
 
-from automation.gesture import swipe_next
+from automation.gesture import preview_swipe, swipe_next
 
 
 class SwipeSafetyTests(unittest.TestCase):
@@ -56,6 +56,35 @@ class SwipeSafetyTests(unittest.TestCase):
             selected = swipe_next(confirmed=True)
         self.assertEqual(selected, "device-A")
         self.assertEqual(run.call_args.args[0][:3], ["adb", "-s", "device-A"])
+
+    def test_preview_shows_target_and_coordinates_without_touching_screen(self):
+        with mock.patch("automation.gesture.connected_devices", return_value=["device-A"]), \
+             mock.patch("automation.gesture.subprocess.run") as run:
+            preview = preview_swipe()
+
+        self.assertIn("只读，不会触摸屏幕", preview)
+        self.assertIn("device-A", preview)
+        self.assertIn("(900, 900)", preview)
+        self.assertIn("(180, 900)", preview)
+        run.assert_not_called()
+
+    def test_preview_requires_device_when_multiple_are_connected(self):
+        with mock.patch(
+            "automation.gesture.connected_devices",
+            return_value=["device-A", "device-B"],
+        ), mock.patch("automation.gesture.subprocess.run") as run:
+            with self.assertRaisesRegex(RuntimeError, "--device"):
+                preview_swipe()
+        run.assert_not_called()
+
+    def test_preview_uses_explicit_device(self):
+        with mock.patch(
+            "automation.gesture.connected_devices",
+            return_value=["device-A", "device-B"],
+        ), mock.patch("automation.gesture.subprocess.run") as run:
+            preview = preview_swipe("device-B")
+        self.assertIn("device-B", preview)
+        run.assert_not_called()
 
 
 if __name__ == "__main__":
