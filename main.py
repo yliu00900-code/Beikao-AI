@@ -8,7 +8,7 @@ from pathlib import Path
 from config import DATA_DIR
 from automation.adb import check_adb, take_screenshot
 from automation.diagnostics import run_diagnostics
-from automation.gesture import swipe_next
+from automation.gesture import preview_swipe, swipe_next
 from recognition.ocr import recognize, save_ocr_text
 from database.questions import add_wrong, list_wrong
 
@@ -87,9 +87,10 @@ def build_parser():
     sub.add_parser("list-wrong", help="查看错题本")
     review = sub.add_parser("review-ocr", help="人工核对已保存的 OCR 文本后加入错题本")
     review.add_argument("--file", help="OCR 文本文件；不指定时使用 data/ocr 中最新文件")
-    swipe = sub.add_parser("swipe-next", help="执行一次右向左滑动")
-    swipe.add_argument("--confirm", action="store_true", help="明确确认执行一次手势")
+    swipe = sub.add_parser("swipe-next", help="预览或执行一次右向左滑动")
     swipe.add_argument("--device", help="多台设备时指定 ADB 序列号")
+    swipe.add_argument("--dry-run", action="store_true", help="只预览设备和坐标，不触摸屏幕")
+    swipe.add_argument("--confirm", action="store_true", help="明确确认执行一次手势")
     return parser
 
 
@@ -128,10 +129,14 @@ def main():
         elif args.command == "review-ocr":
             review_ocr_file(args.file)
         elif args.command == "swipe-next":
-            if not args.confirm:
-                raise RuntimeError("为避免误触，请确认操作后添加 --confirm 参数。")
-            device = swipe_next(args.device, confirmed=True)
-            print(f"已向设备 {device} 发送一次滑动手势。")
+            if args.dry_run:
+                # dry-run 优先于 --confirm；两者同时提供也绝不触摸屏幕。
+                print(preview_swipe(args.device))
+            else:
+                if not args.confirm:
+                    raise RuntimeError("为避免误触，请先预览，再确认操作后添加 --confirm 参数。")
+                device = swipe_next(args.device, confirmed=True)
+                print(f"已向设备 {device} 发送一次滑动手势。")
     except EOFError:
         print("[已取消] 输入中断，未保存错题。", file=sys.stderr)
         return 1
