@@ -2,14 +2,14 @@
 
 面向 Android「备考通」刷题场景的个人学习辅助原型。第一版实现 ADB 连接检查、屏幕截图、OCR 文字识别、本地错题本，以及需要人工确认才执行的单次滑动手势。
 
-> 安全原则：当前版本不会自动选择答案，也不会自动连续答题。AI 答案建议尚未接入，程序不会编造答案。请先核对识别结果和解析，再自行操作。
+> 安全原则：当前版本不会自动选择答案，也不会自动连续答题。AI 答案建议尚未接入，程序不会编造答案。请先核对识别结果和解析，再自行操作 App。
 
 ## 目录
 
 - `main.py`：命令行入口
 - `config.py`：本机路径与手势坐标
 - `automation/adb.py`：ADB 连接检查和截图
-- `automation/gesture.py`：显式确认后执行滑动
+- `automation/gesture.py`：显式确认后执行滑动，支持只读预览
 - `recognition/ocr.py`：Tesseract OCR、语言检测和本地图片识别
 - `answer/solver.py`：后续 AI 分析接口
 - `database/questions.py`：SQLite 错题本
@@ -56,7 +56,7 @@ python main.py check
 python main.py doctor
 ```
 
-`python main.py doctor` 会只读检查 ADB 连接、屏幕分辨率和 Tesseract 中文语言包；不会截图或控制手机。
+`python main.py doctor` 会只读检查 ADB 连接、屏幕分辨率和 Tesseract 中文语言包；不会控制手机。
 
 ## 常用命令
 
@@ -65,7 +65,7 @@ python main.py screenshot
 python main.py ocr
 python main.py add-wrong --question "示例题目" --answer "C" --note "复习知识点"
 python main.py list-wrong
-python main.py swipe-next --confirm
+python main.py swipe-next --dry-run
 ```
 
 截图保存到本地 `captures/latest.png`；程序会先写入临时文件并检查 PNG 文件头，成功后才替换这张截图，因此 ADB 失败或返回无效数据时会保留上一张有效截图。错题数据库保存在本地 `data/questions.db`。OCR 识别需要 Tesseract 语言数据；默认优先使用 `chi_sim+eng`。若尚未安装中文包，会提示并临时用 `eng`，但中文识别准确度可能很低。可以显式指定语言：
@@ -97,13 +97,25 @@ python main.py ocr --device 设备序列号
 
 ### 滑动操作安全说明
 
-滑动只会执行一次，必须显式添加 `--confirm`。程序不会自动选择答案或连续答题。只有一台 ADB 设备时可以直接确认；如果同时连接多台设备，必须明确指定目标设备：
+**先预览，再决定是否执行。** 预览命令只读取 ADB 设备列表并显示目标设备、起点/终点坐标和持续时间，不会触摸屏幕：
+
+```bash
+python main.py swipe-next --dry-run
+```
+
+如果连接了多台设备，必须指定预览目标：
+
+```bash
+python main.py swipe-next --dry-run --device 设备序列号
+```
+
+确认 `config.py` 中的坐标已按当前屏幕校准后，才可手动执行一次滑动：
 
 ```bash
 python main.py swipe-next --device 设备序列号 --confirm
 ```
 
-不加 `--confirm` 时，程序会拒绝执行；多设备未指定 `--device` 时也会拒绝执行。请先在 `config.py` 校准坐标。截图和 OCR 都在手机本地执行，不会向外发送图片。
+只有一台设备时可省略 `--device`。不加 `--confirm` 时，程序会拒绝执行；多设备未指定 `--device` 时也会拒绝执行。若同时提供 `--dry-run` 和 `--confirm`，**只会预览，不会触摸屏幕**。程序不会自动选择答案或连续答题。
 
 ### 保存 OCR 识别结果（仅本机）
 
@@ -146,7 +158,7 @@ python main.py review-ocr --file ~/storage/downloads/识别结果.txt
 ## 测试
 
 ```bash
-python -m unittest discover -v
+python -m unittest discover -s tests -v
 ```
 
 ## 已知限制与下一步
