@@ -7,7 +7,7 @@ from automation.gesture import preview_swipe, swipe_next
 class SwipeSafetyTests(unittest.TestCase):
     def setUp(self):
         self.calibration = mock.patch(
-            "automation.gesture.config.SWIPE_COORDINATES_CALIBRATED",
+            "automation.gesture.SWIPE_COORDINATES_CALIBRATED",
             True,
             create=True,
         )
@@ -26,7 +26,7 @@ class SwipeSafetyTests(unittest.TestCase):
 
     def test_uncalibrated_coordinates_block_swipe_even_with_confirmation(self):
         with mock.patch(
-            "automation.gesture.config.SWIPE_COORDINATES_CALIBRATED",
+            "automation.gesture.SWIPE_COORDINATES_CALIBRATED",
             False,
             create=True,
         ), mock.patch("automation.gesture.connected_devices") as devices, \
@@ -83,7 +83,7 @@ class SwipeSafetyTests(unittest.TestCase):
     def test_preview_shows_target_coordinates_and_calibration_status(self):
         with mock.patch("automation.gesture.connected_devices", return_value=["device-A"]), \
              mock.patch(
-                 "automation.gesture.config.SWIPE_COORDINATES_CALIBRATED",
+                 "automation.gesture.SWIPE_COORDINATES_CALIBRATED",
                  False,
                  create=True,
              ), mock.patch("automation.gesture.subprocess.run") as run:
