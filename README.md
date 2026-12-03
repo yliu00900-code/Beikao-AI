@@ -109,7 +109,7 @@ python main.py swipe-next --dry-run
 python main.py swipe-next --dry-run --device 设备序列号
 ```
 
-**重要：滑动坐标默认未校准，程序默认禁止实际滑动。** 先运行 `python main.py doctor` 查看屏幕分辨率，再根据当前设备核对 `config.py` 中的四个坐标。确认坐标适合当前屏幕后，才手动将 `SWIPE_COORDINATES_CALIBRATED = False` 改为 `True`。换设备或屏幕方向/分辨率变化后，应重新校准并恢复为 `False`，直到再次核对。
+**重要：滑动坐标默认未校准，程序默认禁止实际滑动。** 先运行 `python main.py doctor` 查看屏幕分辨率，再根据当前设备核对 `config.py` 中的四个坐标。确认坐标适合当前屏幕后，才手动打开 `automation/gesture.py`，将文件顶部的 `SWIPE_COORDINATES_CALIBRATED = False` 改为 `True`。换设备或屏幕方向/分辨率变化后，应重新校准并恢复为 `False`，直到再次核对。
 
 即使标记为已校准，执行仍必须由用户明确添加 `--confirm`：
 
