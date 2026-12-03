@@ -5,11 +5,27 @@ from automation.gesture import preview_swipe, swipe_next
 
 
 class SwipeSafetyTests(unittest.TestCase):
+    def setUp(self):
+        self.calibration = mock.patch("config.SWIPE_COORDINATES_CALIBRATED", True)
+        self.calibration.start()
+
+    def tearDown(self):
+        self.calibration.stop()
+
     def test_confirmation_is_required_before_device_lookup(self):
         with mock.patch("automation.gesture.connected_devices") as devices, \
              mock.patch("automation.gesture.subprocess.run") as run:
             with self.assertRaisesRegex(RuntimeError, "明确确认"):
                 swipe_next()
+        devices.assert_not_called()
+        run.assert_not_called()
+
+    def test_uncalibrated_coordinates_block_swipe_even_with_confirmation(self):
+        with mock.patch("config.SWIPE_COORDINATES_CALIBRATED", False), \
+             mock.patch("automation.gesture.connected_devices") as devices, \
+             mock.patch("automation.gesture.subprocess.run") as run:
+            with self.assertRaisesRegex(RuntimeError, "尚未校准"):
+                swipe_next("device-A", confirmed=True)
         devices.assert_not_called()
         run.assert_not_called()
 
@@ -57,8 +73,9 @@ class SwipeSafetyTests(unittest.TestCase):
         self.assertEqual(selected, "device-A")
         self.assertEqual(run.call_args.args[0][:3], ["adb", "-s", "device-A"])
 
-    def test_preview_shows_target_and_coordinates_without_touching_screen(self):
+    def test_preview_shows_target_coordinates_and_calibration_status(self):
         with mock.patch("automation.gesture.connected_devices", return_value=["device-A"]), \
+             mock.patch("config.SWIPE_COORDINATES_CALIBRATED", False), \
              mock.patch("automation.gesture.subprocess.run") as run:
             preview = preview_swipe()
 
@@ -66,6 +83,7 @@ class SwipeSafetyTests(unittest.TestCase):
         self.assertIn("device-A", preview)
         self.assertIn("(900, 900)", preview)
         self.assertIn("(180, 900)", preview)
+        self.assertIn("未校准", preview)
         run.assert_not_called()
 
     def test_preview_requires_device_when_multiple_are_connected(self):
