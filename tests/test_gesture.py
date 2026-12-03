@@ -6,7 +6,11 @@ from automation.gesture import preview_swipe, swipe_next
 
 class SwipeSafetyTests(unittest.TestCase):
     def setUp(self):
-        self.calibration = mock.patch("config.SWIPE_COORDINATES_CALIBRATED", True)
+        self.calibration = mock.patch(
+            "automation.gesture.config.SWIPE_COORDINATES_CALIBRATED",
+            True,
+            create=True,
+        )
         self.calibration.start()
 
     def tearDown(self):
@@ -21,8 +25,11 @@ class SwipeSafetyTests(unittest.TestCase):
         run.assert_not_called()
 
     def test_uncalibrated_coordinates_block_swipe_even_with_confirmation(self):
-        with mock.patch("config.SWIPE_COORDINATES_CALIBRATED", False), \
-             mock.patch("automation.gesture.connected_devices") as devices, \
+        with mock.patch(
+            "automation.gesture.config.SWIPE_COORDINATES_CALIBRATED",
+            False,
+            create=True,
+        ), mock.patch("automation.gesture.connected_devices") as devices, \
              mock.patch("automation.gesture.subprocess.run") as run:
             with self.assertRaisesRegex(RuntimeError, "尚未校准"):
                 swipe_next("device-A", confirmed=True)
@@ -75,8 +82,11 @@ class SwipeSafetyTests(unittest.TestCase):
 
     def test_preview_shows_target_coordinates_and_calibration_status(self):
         with mock.patch("automation.gesture.connected_devices", return_value=["device-A"]), \
-             mock.patch("config.SWIPE_COORDINATES_CALIBRATED", False), \
-             mock.patch("automation.gesture.subprocess.run") as run:
+             mock.patch(
+                 "automation.gesture.config.SWIPE_COORDINATES_CALIBRATED",
+                 False,
+                 create=True,
+             ), mock.patch("automation.gesture.subprocess.run") as run:
             preview = preview_swipe()
 
         self.assertIn("只读，不会触摸屏幕", preview)
