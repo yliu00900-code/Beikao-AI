@@ -32,7 +32,8 @@ def _resolve_device(device_serial=None):
 def preview_swipe(device_serial=None):
     """只读预览目标设备和手势坐标，不执行任何触屏命令。"""
     selected = _resolve_device(device_serial)
-    calibration = "已标记校准" if config.SWIPE_COORDINATES_CALIBRATED else "未校准（执行会被禁止）"
+    calibrated = getattr(config, "SWIPE_COORDINATES_CALIBRATED", False)
+    calibration = "已标记校准" if calibrated else "未校准（执行会被禁止）"
     return "\n".join([
         "滑动预览（只读，不会触摸屏幕）",
         f"目标设备：{selected}",
@@ -48,10 +49,10 @@ def swipe_next(device_serial=None, confirmed=False):
     """执行一次滑动；必须完成坐标校准、显式确认并指定唯一设备。"""
     if not confirmed:
         raise RuntimeError("为避免误触，必须明确确认后才能滑动；请通过命令行添加 --confirm。")
-    if not config.SWIPE_COORDINATES_CALIBRATED:
+    if not getattr(config, "SWIPE_COORDINATES_CALIBRATED", False):
         raise RuntimeError(
             "滑动坐标尚未校准。请先运行 doctor 查看屏幕分辨率，"
-            "核对 config.py 中四个坐标后，将 SWIPE_COORDINATES_CALIBRATED 改为 True。"
+            "核对 config.py 中四个坐标后，添加 SWIPE_COORDINATES_CALIBRATED = True。"
         )
 
     selected = _resolve_device(device_serial)
