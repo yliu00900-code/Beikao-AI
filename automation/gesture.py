@@ -1,12 +1,14 @@
 """需要明确确认且完成坐标校准才执行的单次屏幕滑动。"""
 import subprocess
 
-import config
 from config import (
     SWIPE_START_X, SWIPE_START_Y, SWIPE_END_X, SWIPE_END_Y,
     SWIPE_DURATION_MS,
 )
 from automation.adb import connected_devices
+
+# 默认关闭；核对当前设备坐标后，用户可手动改为 True。
+SWIPE_COORDINATES_CALIBRATED = False
 
 
 def _resolve_device(device_serial=None):
@@ -32,7 +34,7 @@ def _resolve_device(device_serial=None):
 def preview_swipe(device_serial=None):
     """只读预览目标设备和手势坐标，不执行任何触屏命令。"""
     selected = _resolve_device(device_serial)
-    calibrated = getattr(config, "SWIPE_COORDINATES_CALIBRATED", False)
+    calibrated = SWIPE_COORDINATES_CALIBRATED
     calibration = "已标记校准" if calibrated else "未校准（执行会被禁止）"
     return "\n".join([
         "滑动预览（只读，不会触摸屏幕）",
@@ -49,10 +51,10 @@ def swipe_next(device_serial=None, confirmed=False):
     """执行一次滑动；必须完成坐标校准、显式确认并指定唯一设备。"""
     if not confirmed:
         raise RuntimeError("为避免误触，必须明确确认后才能滑动；请通过命令行添加 --confirm。")
-    if not getattr(config, "SWIPE_COORDINATES_CALIBRATED", False):
+    if not SWIPE_COORDINATES_CALIBRATED:
         raise RuntimeError(
             "滑动坐标尚未校准。请先运行 doctor 查看屏幕分辨率，"
-            "核对 config.py 中四个坐标后，添加 SWIPE_COORDINATES_CALIBRATED = True。"
+            "核对 config.py 中四个坐标后，将本文件顶部的 SWIPE_COORDINATES_CALIBRATED 改为 True。"
         )
 
     selected = _resolve_device(device_serial)
