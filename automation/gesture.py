@@ -42,7 +42,7 @@ def _read_screen_size(device_serial):
     except (OSError, subprocess.SubprocessError) as exc:
         raise RuntimeError(f"无法读取设备屏幕分辨率：{exc}") from exc
 
-    matches = re.findall(r"(?:Physical|Override) size:\\s*(\\d+)x(\\d+)", result.stdout or "")
+    matches = re.findall(r"(?:Physical|Override) size:\s*(\d+)x(\d+)", result.stdout or "")
     if not matches:
         raise RuntimeError("无法解析屏幕分辨率；为避免误触，已拒绝滑动。")
     width, height = map(int, matches[-1])
@@ -72,7 +72,7 @@ def preview_swipe(device_serial=None):
     selected = _resolve_device(device_serial)
     calibrated = SWIPE_COORDINATES_CALIBRATED
     calibration = "已标记校准" if calibrated else "未校准（执行会被禁止）"
-    return "\\n".join([
+    return "\n".join([
         "滑动预览（只读，不会触摸屏幕）",
         f"目标设备：{selected}",
         f"起点坐标：({SWIPE_START_X}, {SWIPE_START_Y})",
