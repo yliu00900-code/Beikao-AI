@@ -59,7 +59,7 @@ class SwipeSafetyTests(unittest.TestCase):
 
     def test_explicit_serial_is_the_only_target(self):
         results = [
-            mock.Mock(returncode=0, stdout="Physical size: 1080x2400\n"),
+            mock.Mock(returncode=0, stdout="Physical size: 1080x2400\\n"),
             mock.Mock(returncode=0),
         ]
         with mock.patch(
@@ -76,7 +76,7 @@ class SwipeSafetyTests(unittest.TestCase):
 
     def test_single_device_can_be_selected_unambiguously(self):
         results = [
-            mock.Mock(returncode=0, stdout="Physical size: 1080x2400\n"),
+            mock.Mock(returncode=0, stdout="Physical size: 1080x2400\\n"),
             mock.Mock(returncode=0),
         ]
         with mock.patch("automation.gesture.connected_devices", return_value=["device-A"]), \
@@ -121,14 +121,15 @@ class SwipeSafetyTests(unittest.TestCase):
     def test_screen_size_prefers_override_size(self):
         result = mock.Mock(
             returncode=0,
-            stdout="Physical size: 1080x2400\nOverride size: 720x1600\n",
+            stdout="Physical size: 1080x2400\\nOverride size: 720x1600\\n",
         )
         with mock.patch("automation.gesture.subprocess.run", return_value=result):
             self.assertEqual(_read_screen_size("device-A"), (720, 1600))
 
     def test_out_of_bounds_coordinate_is_rejected(self):
-        with self.assertRaisesRegex(RuntimeError, "超出屏幕范围"):
-            _validate_swipe_coordinates(1080, 2400)
+        with mock.patch("automation.gesture.SWIPE_END_X", 1080):
+            with self.assertRaisesRegex(RuntimeError, "超出屏幕范围"):
+                _validate_swipe_coordinates(1080, 2400)
 
     def test_valid_coordinate_is_accepted(self):
         _validate_swipe_coordinates(1080, 2400)
