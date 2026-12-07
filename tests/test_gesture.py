@@ -59,7 +59,7 @@ class SwipeSafetyTests(unittest.TestCase):
 
     def test_explicit_serial_is_the_only_target(self):
         results = [
-            mock.Mock(returncode=0, stdout="Physical size: 1080x2400\\n"),
+            mock.Mock(returncode=0, stdout="Physical size: 1080x2400\n"),
             mock.Mock(returncode=0),
         ]
         with mock.patch(
@@ -76,7 +76,7 @@ class SwipeSafetyTests(unittest.TestCase):
 
     def test_single_device_can_be_selected_unambiguously(self):
         results = [
-            mock.Mock(returncode=0, stdout="Physical size: 1080x2400\\n"),
+            mock.Mock(returncode=0, stdout="Physical size: 1080x2400\n"),
             mock.Mock(returncode=0),
         ]
         with mock.patch("automation.gesture.connected_devices", return_value=["device-A"]), \
@@ -121,7 +121,7 @@ class SwipeSafetyTests(unittest.TestCase):
     def test_screen_size_prefers_override_size(self):
         result = mock.Mock(
             returncode=0,
-            stdout="Physical size: 1080x2400\\nOverride size: 720x1600\\n",
+            stdout="Physical size: 1080x2400\nOverride size: 720x1600\n",
         )
         with mock.patch("automation.gesture.subprocess.run", return_value=result):
             self.assertEqual(_read_screen_size("device-A"), (720, 1600))
