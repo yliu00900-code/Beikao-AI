@@ -142,7 +142,7 @@ class SwipeSafetyTests(unittest.TestCase):
 
 
     def test_zero_screen_dimension_is_rejected(self):
-        result = mock.Mock(returncode=0, stdout="Physical size: 0x2400\\n")
+        result = mock.Mock(returncode=0, stdout="Physical size: 0x2400\n")
         with mock.patch("automation.gesture.subprocess.run", return_value=result):
             with self.assertRaisesRegex(RuntimeError, "无效屏幕分辨率"):
                 _read_screen_size("device-A")
