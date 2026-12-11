@@ -11,9 +11,12 @@ from config import DATA_DIR
 def available_languages():
     if not shutil.which("tesseract"):
         raise RuntimeError("找不到 tesseract。请在 Termux 执行：pkg install tesseract")
-    result = subprocess.run(
-        ["tesseract", "--list-langs"], capture_output=True, text=True, timeout=15
-    )
+    try:
+        result = subprocess.run(
+            ["tesseract", "--list-langs"], capture_output=True, text=True, timeout=15
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("读取 Tesseract 语言包列表超时。请检查 Termux 是否卡顿后重试。") from exc
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or "无法读取 Tesseract 语言包列表")
     lines = (result.stdout or result.stderr).splitlines()
@@ -58,10 +61,15 @@ def recognize(image_path=None, language=None, device_serial=None):
         if not source.is_file():
             raise RuntimeError(f"图片文件不存在：{source}")
 
-    result = subprocess.run(
-        ["tesseract", str(source), "stdout", "-l", selected],
-        capture_output=True, text=True, timeout=60
-    )
+    try:
+        result = subprocess.run(
+            ["tesseract", str(source), "stdout", "-l", selected],
+            capture_output=True, text=True, timeout=60
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            "OCR 识别超过 60 秒，已停止本次识别。可尝试裁剪图片、降低图片分辨率后重试。"
+        ) from exc
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or "OCR 识别失败")
     # 不把“未识别到文字”的提示伪装成 OCR 内容，避免 --save 保存一条假记录。
@@ -84,8 +92,8 @@ def save_ocr_text(text, output_path=None):
 
     try:
         # 使用独占创建模式，文件已存在时拒绝覆盖，保护旧识别记录。
-        with path.open("x", encoding="utf-8", newline="\n") as output:
-            output.write(text.strip() + "\n")
+        with path.open("x", encoding="utf-8", newline="\\n") as output:
+            output.write(text.strip() + "\\n")
     except FileExistsError as exc:
         raise FileExistsError(
             f"保存文件已存在，为避免覆盖，请换一个文件名：{path}"
