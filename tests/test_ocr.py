@@ -1,5 +1,6 @@
 import contextlib
 import io
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -11,12 +12,21 @@ class SelectLanguageTests(unittest.TestCase):
     def test_available_languages_parses_tesseract_output(self):
         result = mock.Mock(
             returncode=0,
-            stdout='List of available languages in "tessdata" (2):\neng\nchi_sim\n',
+            stdout='List of available languages in "tessdata" (2):\\neng\\nchi_sim\\n',
             stderr=""
         )
         with mock.patch("recognition.ocr.shutil.which", return_value="/usr/bin/tesseract"):
             with mock.patch("recognition.ocr.subprocess.run", return_value=result):
                 self.assertEqual(available_languages(), ["eng", "chi_sim"])
+
+    def test_language_listing_timeout_has_chinese_guidance(self):
+        with mock.patch("recognition.ocr.shutil.which", return_value="/usr/bin/tesseract"):
+            with mock.patch(
+                "recognition.ocr.subprocess.run",
+                side_effect=subprocess.TimeoutExpired(["tesseract", "--list-langs"], 15),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "语言包列表超时"):
+                    available_languages()
 
     def test_select_chinese_and_english_when_both_installed(self):
         self.assertEqual(select_language(None, ["eng", "chi_sim"]), ("chi_sim+eng", None))
@@ -39,7 +49,7 @@ class RecognizeTests(unittest.TestCase):
     def test_local_image_does_not_request_adb_screenshot(self):
         with tempfile.NamedTemporaryFile(suffix=".png") as image_file:
             mocked = mock.Mock(
-                return_value=mock.Mock(returncode=0, stdout="Test OCR\n", stderr="")
+                return_value=mock.Mock(returncode=0, stdout="Test OCR\\n", stderr="")
             )
             with mock.patch("recognition.ocr.available_languages", return_value=["eng"]):
                 with mock.patch("recognition.ocr.take_screenshot") as screenshot:
@@ -70,11 +80,21 @@ class RecognizeTests(unittest.TestCase):
 
     def test_empty_tesseract_output_returns_empty_string(self):
         with tempfile.NamedTemporaryFile(suffix=".png") as image_file:
-            mocked = mock.Mock(return_value=mock.Mock(returncode=0, stdout="  \n", stderr=""))
+            mocked = mock.Mock(return_value=mock.Mock(returncode=0, stdout="  \\n", stderr=""))
             with mock.patch("recognition.ocr.available_languages", return_value=["chi_sim", "eng"]):
                 with mock.patch("recognition.ocr.subprocess.run", mocked):
                     result = recognize(image_file.name, "chi_sim+eng")
             self.assertEqual(result, "")
+
+    def test_ocr_timeout_has_chinese_recovery_guidance(self):
+        with tempfile.NamedTemporaryFile(suffix=".png") as image_file:
+            with mock.patch("recognition.ocr.available_languages", return_value=["chi_sim", "eng"]):
+                with mock.patch(
+                    "recognition.ocr.subprocess.run",
+                    side_effect=subprocess.TimeoutExpired(["tesseract"], 60),
+                ):
+                    with self.assertRaisesRegex(RuntimeError, "裁剪图片"):
+                        recognize(image_file.name, "chi_sim+eng")
 
 
 if __name__ == "__main__":
