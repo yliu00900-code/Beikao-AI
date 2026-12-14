@@ -109,13 +109,15 @@ python main.py swipe-next --dry-run
 python main.py swipe-next --dry-run --device 设备序列号
 ```
 
-确认 `config.py` 中的坐标已按当前屏幕校准后，才可手动执行一次滑动：
+**重要：滑动坐标默认未校准，程序默认禁止实际滑动。** 先运行 `python main.py doctor` 查看屏幕分辨率，再根据当前设备核对 `config.py` 中的四个坐标。确认坐标适合当前屏幕后，才手动打开 `automation/gesture.py`，将文件顶部的 `SWIPE_COORDINATES_CALIBRATED = False` 改为 `True`。换设备或屏幕方向/分辨率变化后，应重新校准并恢复为 `False`，直到再次核对。
+
+即使标记为已校准，执行仍必须由用户明确添加 `--confirm`：
 
 ```bash
 python main.py swipe-next --device 设备序列号 --confirm
 ```
 
-只有一台设备时可省略 `--device`。不加 `--confirm` 时，程序会拒绝执行；多设备未指定 `--device` 时也会拒绝执行。若同时提供 `--dry-run` 和 `--confirm`，**只会预览，不会触摸屏幕**。程序不会自动选择答案或连续答题。
+只有一台设备时可省略 `--device`。不加 `--confirm` 时程序会拒绝执行；多设备未指定 `--device` 时也会拒绝执行。若同时提供 `--dry-run` 和 `--confirm`，**只会预览，不会触摸屏幕**。程序不会自动选择答案或连续答题。
 
 ### 保存 OCR 识别结果（仅本机）
 
@@ -141,7 +143,7 @@ python main.py ocr --image ~/storage/downloads/question.png --output ~/storage/d
 
 ### 人工核对后保存到错题本
 
-识别并保存 OCR 文本后，可以运行下面的命令进入人工核对流程：
+识别并保存 OCR 文本后，可以运行：
 
 ```bash
 python main.py review-ocr
@@ -164,7 +166,7 @@ python -m unittest discover -s tests -v
 ## 已知限制与下一步
 
 - ADB 无线调试需要手机系统支持，且每次连接状态可能变化。
-- 默认滑动坐标只是占位值，必须按实际屏幕分辨率校准。
+- 滑动坐标默认未校准；校准状态需由用户在核对当前屏幕后手动启用。
 - OCR 识别结果需要人工检查；复杂题目、图片和公式可能识别不准。
 - AI 解析尚未接入；下一步再加入可审阅的 AI 解析、题目去重和错题复习功能。
 
