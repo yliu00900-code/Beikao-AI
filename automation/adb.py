@@ -11,6 +11,52 @@ from config import CAPTURE_DIR, LATEST_SCREENSHOT
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
+def _is_complete_png(path):
+    """验证 PNG 分块边界、CRC、图像头、压缩数据和结束块。"""
+    import struct
+    import zlib
+
+    try:
+        with open(path, "rb") as image:
+            if image.read(8) != _PNG_SIGNATURE:
+                return False
+            first = True
+            seen_idat = False
+            decompressor = zlib.decompressobj()
+            while True:
+                header = image.read(8)
+                if len(header) != 8:
+                    return False
+                length, chunk_type = struct.unpack(">I4s", header)
+                if length > 100 * 1024 * 1024:
+                    return False
+                data = image.read(length)
+                crc_bytes = image.read(4)
+                if len(data) != length or len(crc_bytes) != 4:
+                    return False
+                expected_crc = struct.unpack(">I", crc_bytes)[0]
+                if (zlib.crc32(chunk_type + data) & 0xffffffff) != expected_crc:
+                    return False
+                if first:
+                    if chunk_type != b"IHDR" or length != 13:
+                        return False
+                    width, height = struct.unpack(">II", data[:8])
+                    if width == 0 or height == 0:
+                        return False
+                    first = False
+                elif chunk_type == b"IHDR":
+                    return False
+                if chunk_type == b"IDAT":
+                    seen_idat = True
+                    decompressor.decompress(data)
+                elif chunk_type == b"IEND":
+                    if length != 0 or not seen_idat or not decompressor.eof:
+                        return False
+                    return image.read(1) == b""
+    except (OSError, ValueError, struct.error, zlib.error):
+        return False
+
+
 def _run_adb(*args, timeout=20):
     if not shutil.which("adb"):
         raise RuntimeError("找不到 adb。请在 Termux 执行：pkg install android-tools")
@@ -62,10 +108,8 @@ def take_screenshot(device_serial=None):
             message = result.stderr.decode("utf-8", "ignore").strip()
             raise RuntimeError(message or "ADB 截图失败，上一张有效截图已保留。")
 
-        with temporary_path.open("rb") as image_file:
-            signature = image_file.read(len(_PNG_SIGNATURE))
-        if signature != _PNG_SIGNATURE:
-            raise RuntimeError("ADB 返回内容不是有效 PNG，已保留上一张有效截图。")
+        if not _is_complete_png(temporary_path):
+            raise RuntimeError("ADB 返回的 PNG 不完整或校验失败，已保留上一张有效截图。")
 
         os.replace(temporary_path, LATEST_SCREENSHOT)
         temporary_path = None
