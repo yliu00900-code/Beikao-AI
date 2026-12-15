@@ -1,12 +1,26 @@
+import struct
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 from unittest import mock
 
 from automation.adb import take_screenshot
 
 
-PNG_BYTES = b"\x89PNG\r\n\x1a\nfake-png-data"
+def _png_chunk(kind, data):
+    payload = kind + data
+    return struct.pack(">I", len(data)) + payload + struct.pack(">I", zlib.crc32(payload) & 0xffffffff)
+
+
+def _valid_png():
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)
+    pixels = zlib.compress(b"\\x00\\x7f")
+    return (b"\\x89PNG\\r\\n\\x1a\\n" + _png_chunk(b"IHDR", header)
+            + _png_chunk(b"IDAT", pixels) + _png_chunk(b"IEND", b""))
+
+
+PNG_BYTES = _valid_png()
 
 
 class ScreenshotTests(unittest.TestCase):
@@ -19,8 +33,8 @@ class ScreenshotTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_requires_explicit_device_if_multiple_connected(self):
-        with mock.patch("automation.adb.connected_devices", return_value=["device-A", "device-B"]), \
-             mock.patch("automation.adb.CAPTURE_DIR", self.capture_dir), \
+        with mock.patch("automation.adb.connected_devices", return_value=["device-A", "device-B"]), \\
+             mock.patch("automation.adb.CAPTURE_DIR", self.capture_dir), \\
              mock.patch("automation.adb.LATEST_SCREENSHOT", self.path):
             with self.assertRaisesRegex(RuntimeError, "多台设备"):
                 take_screenshot()
@@ -37,9 +51,9 @@ class ScreenshotTests(unittest.TestCase):
             stdout.write(PNG_BYTES)
             return fake
 
-        with mock.patch("automation.adb.connected_devices", return_value=["device-A", "device-B"]), \
-             mock.patch("automation.adb.CAPTURE_DIR", self.capture_dir), \
-             mock.patch("automation.adb.LATEST_SCREENSHOT", self.path), \
+        with mock.patch("automation.adb.connected_devices", return_value=["device-A", "device-B"]), \\
+             mock.patch("automation.adb.CAPTURE_DIR", self.capture_dir), \\
+             mock.patch("automation.adb.LATEST_SCREENSHOT", self.path), \\
              mock.patch("automation.adb.subprocess.run", side_effect=write_png) as run:
             returned = take_screenshot("device-B")
 
@@ -55,9 +69,9 @@ class ScreenshotTests(unittest.TestCase):
             stdout.write(b"partial-data")
             return fake
 
-        with mock.patch("automation.adb.connected_devices", return_value=["device-A"]), \
-             mock.patch("automation.adb.CAPTURE_DIR", self.capture_dir), \
-             mock.patch("automation.adb.LATEST_SCREENSHOT", self.path), \
+        with mock.patch("automation.adb.connected_devices", return_value=["device-A"]), \\
+             mock.patch("automation.adb.CAPTURE_DIR", self.capture_dir), \\
+             mock.patch("automation.adb.LATEST_SCREENSHOT", self.path), \\
              mock.patch("automation.adb.subprocess.run", side_effect=write_partial):
             with self.assertRaisesRegex(RuntimeError, "device offline"):
                 take_screenshot()
@@ -72,11 +86,11 @@ class ScreenshotTests(unittest.TestCase):
             stdout.write(b"not-a-png")
             return mock.Mock(returncode=0, stderr=b"")
 
-        with mock.patch("automation.adb.connected_devices", return_value=["device-A"]), \
-             mock.patch("automation.adb.CAPTURE_DIR", self.capture_dir), \
-             mock.patch("automation.adb.LATEST_SCREENSHOT", self.path), \
+        with mock.patch("automation.adb.connected_devices", return_value=["device-A"]), \\
+             mock.patch("automation.adb.CAPTURE_DIR", self.capture_dir), \\
+             mock.patch("automation.adb.LATEST_SCREENSHOT", self.path), \\
              mock.patch("automation.adb.subprocess.run", side_effect=write_invalid):
-            with self.assertRaisesRegex(RuntimeError, "不是有效 PNG"):
+            with self.assertRaisesRegex(RuntimeError, "不完整或校验失败"):
                 take_screenshot()
 
         self.assertEqual(self.path.read_bytes(), b"previous-valid-image")
