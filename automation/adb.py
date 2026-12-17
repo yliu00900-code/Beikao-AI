@@ -22,6 +22,7 @@ def _is_complete_png(path):
                 return False
             first = True
             seen_idat = False
+            idat_ended = False
             decompressor = zlib.decompressobj()
             while True:
                 header = image.read(8)
@@ -47,12 +48,18 @@ def _is_complete_png(path):
                 elif chunk_type == b"IHDR":
                     return False
                 if chunk_type == b"IDAT":
+                    if idat_ended or decompressor.eof:
+                        return False
                     seen_idat = True
                     decompressor.decompress(data)
+                    if decompressor.unused_data or decompressor.unconsumed_tail:
+                        return False
                 elif chunk_type == b"IEND":
                     if length != 0 or not seen_idat or not decompressor.eof:
                         return False
                     return image.read(1) == b""
+                elif seen_idat:
+                    idat_ended = True
     except (OSError, ValueError, struct.error, zlib.error):
         return False
 
