@@ -34,6 +34,26 @@ class PngIntegrityTests(unittest.TestCase):
     def test_valid_png_is_accepted(self):
         self.assertTrue(self.check_bytes(tiny_png()))
 
+    def test_trailing_bytes_inside_idat_are_rejected(self):
+        data = tiny_png()
+        offset = 8 + 25
+        length = struct.unpack(">I", data[offset:offset + 4])[0]
+        payload = data[offset + 8:offset + 8 + length] + b"junk"
+        body = b"IDAT" + payload
+        idat = struct.pack(">I", len(payload)) + body + struct.pack(">I", zlib.crc32(body) & 0xffffffff)
+        iend = data[offset + 12 + length:]
+        self.assertFalse(self.check_bytes(data[:offset] + idat + iend))
+
+    def test_nonconsecutive_idat_chunks_are_rejected(self):
+        data = tiny_png()
+        offset = 8 + 25
+        length = struct.unpack(">I", data[offset:offset + 4])[0]
+        idat_end = offset + 12 + length
+        idat = data[offset:idat_end]
+        iend = data[idat_end:]
+        text_chunk = chunk(b"tEXt", b"note\\x00x")
+        self.assertFalse(self.check_bytes(data[:offset] + idat + text_chunk + idat + iend))
+
     def test_truncated_idat_is_rejected(self):
         data = tiny_png()
         self.assertFalse(self.check_bytes(data[:-8]))
