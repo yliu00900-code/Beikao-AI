@@ -51,7 +51,7 @@ class PngIntegrityTests(unittest.TestCase):
         idat_end = offset + 12 + length
         idat = data[offset:idat_end]
         iend = data[idat_end:]
-        text_chunk = chunk(b"tEXt", b"note\\x00x")
+        text_chunk = chunk(b"tEXt", b"note\x00x")
         self.assertFalse(self.check_bytes(data[:offset] + idat + text_chunk + idat + iend))
 
     def test_truncated_idat_is_rejected(self):
