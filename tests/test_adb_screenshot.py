@@ -1,4 +1,5 @@
 import struct
+import subprocess
 import tempfile
 import unittest
 import zlib
@@ -91,6 +92,22 @@ class ScreenshotTests(unittest.TestCase):
              mock.patch("automation.adb.LATEST_SCREENSHOT", self.path), \
              mock.patch("automation.adb.subprocess.run", side_effect=write_invalid):
             with self.assertRaisesRegex(RuntimeError, "不完整或校验失败"):
+                take_screenshot()
+
+        self.assertEqual(self.path.read_bytes(), b"previous-valid-image")
+        self.assertEqual(list(self.capture_dir.glob(".latest-*.png")), [])
+
+    def test_capture_timeout_preserves_previous_screenshot(self):
+        self.path.write_bytes(b"previous-valid-image")
+
+        def timeout_capture(command, stdout, stderr, timeout):
+            raise subprocess.TimeoutExpired(command, timeout)
+
+        with mock.patch("automation.adb.connected_devices", return_value=["device-A"]), \
+             mock.patch("automation.adb.CAPTURE_DIR", self.capture_dir), \
+             mock.patch("automation.adb.LATEST_SCREENSHOT", self.path), \
+             mock.patch("automation.adb.subprocess.run", side_effect=timeout_capture):
+            with self.assertRaisesRegex(RuntimeError, "ADB 截图超时"):
                 take_screenshot()
 
         self.assertEqual(self.path.read_bytes(), b"previous-valid-image")
