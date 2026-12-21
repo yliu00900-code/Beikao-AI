@@ -42,7 +42,10 @@ def _is_complete_png(path):
                     if chunk_type != b"IHDR" or length != 13:
                         return False
                     width, height = struct.unpack(">II", data[:8])
-                    if width == 0 or height == 0:
+                    # 防止异常尺寸 PNG 触发过大的解压/处理负担；手机截图远低于此上限。
+                    if width == 0 or height == 0 or width > 16384 or height > 16384:
+                        return False
+                    if width * height > 64 * 1024 * 1024:
                         return False
                     first = False
                 elif chunk_type == b"IHDR":
