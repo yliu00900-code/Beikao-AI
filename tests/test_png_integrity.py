@@ -36,7 +36,7 @@ class PngIntegrityTests(unittest.TestCase):
 
     def test_oversized_dimensions_are_rejected(self):
         header = struct.pack(">IIBBBBB", 20000, 1, 8, 0, 0, 0, 0)
-        data = b"\\x89PNG\\r\\n\\x1a\\n" + chunk(b"IHDR", header)
+        data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
         self.assertFalse(self.check_bytes(data))
 
     def test_trailing_bytes_inside_idat_are_rejected(self):
