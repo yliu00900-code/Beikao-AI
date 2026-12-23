@@ -39,6 +39,12 @@ class PngIntegrityTests(unittest.TestCase):
         data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
         self.assertFalse(self.check_bytes(data))
 
+    def test_total_pixel_limit_is_enforced(self):
+        # 每边都低于单边上限，但总像素超过 6400 万。
+        header = struct.pack(">IIBBBBB", 8192, 8192, 8, 0, 0, 0, 0)
+        data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+        self.assertFalse(self.check_bytes(data))
+
     def test_trailing_bytes_inside_idat_are_rejected(self):
         data = tiny_png()
         offset = 8 + 25
