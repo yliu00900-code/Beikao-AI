@@ -34,6 +34,23 @@ class PngIntegrityTests(unittest.TestCase):
     def test_valid_png_is_accepted(self):
         self.assertTrue(self.check_bytes(tiny_png()))
 
+    def test_excess_decompressed_scanline_data_is_rejected(self):
+        header = struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)
+        # 1x1 灰度图只允许 2 字节（filter + pixel）；额外内容必须拒绝。
+        payload = zlib.compress(b"\\x00\\x7fEXTRA")
+        data = (
+            b"\\x89PNG\\r\\n\\x1a\\n"
+            + chunk(b"IHDR", header)
+            + chunk(b"IDAT", payload)
+            + chunk(b"IEND", b"")
+        )
+        self.assertFalse(self.check_bytes(data))
+
+    def test_unsupported_ihdr_color_type_is_rejected(self):
+        header = struct.pack(">IIBBBBB", 1, 1, 8, 7, 0, 0, 0)
+        data = b"\\x89PNG\\r\\n\\x1a\\n" + chunk(b"IHDR", header)
+        self.assertFalse(self.check_bytes(data))
+
     def test_oversized_dimensions_are_rejected(self):
         header = struct.pack(">IIBBBBB", 20000, 1, 8, 0, 0, 0, 0)
         data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
