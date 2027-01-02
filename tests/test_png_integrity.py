@@ -39,7 +39,7 @@ class PngIntegrityTests(unittest.TestCase):
         # 1x1 灰度图只允许 2 字节（filter + pixel）；额外内容必须拒绝。
         payload = zlib.compress(b"\x00\x7fEXTRA")
         data = (
-            b"\x89PNG\\r\\n\x1a\\n"
+            b"\x89PNG\r\n\x1a\n"
             + chunk(b"IHDR", header)
             + chunk(b"IDAT", payload)
             + chunk(b"IEND", b"")
@@ -48,7 +48,7 @@ class PngIntegrityTests(unittest.TestCase):
 
     def test_unsupported_ihdr_color_type_is_rejected(self):
         header = struct.pack(">IIBBBBB", 1, 1, 8, 7, 0, 0, 0)
-        data = b"\x89PNG\\r\\n\x1a\\n" + chunk(b"IHDR", header)
+        data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
         self.assertFalse(self.check_bytes(data))
 
     def test_oversized_dimensions_are_rejected(self):
