@@ -11,8 +11,39 @@ from config import CAPTURE_DIR, LATEST_SCREENSHOT
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
+def _png_expected_bytes(width, height, bit_depth, color_type, interlace):
+    """按 PNG 规范计算所有扫描线（含每行 filter 字节）的解压长度。"""
+    channels_by_type = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
+    allowed_depths = {
+        0: {1, 2, 4, 8, 16},
+        2: {8, 16},
+        3: {1, 2, 4, 8},
+        4: {8, 16},
+        6: {8, 16},
+    }
+    if color_type not in channels_by_type:
+        return None
+    if bit_depth not in allowed_depths[color_type] or interlace not in (0, 1):
+        return None
+
+    channels = channels_by_type[color_type]
+    passes = [(0, 0, 1, 1)] if interlace == 0 else [
+        (0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8),
+        (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2),
+        (0, 1, 1, 2),
+    ]
+    total = 0
+    for x_start, y_start, x_step, y_step in passes:
+        pass_width = max(0, (width - x_start + x_step - 1) // x_step)
+        pass_height = max(0, (height - y_start + y_step - 1) // y_step)
+        if pass_width and pass_height:
+            row_bytes = (pass_width * channels * bit_depth + 7) // 8
+            total += pass_height * (row_bytes + 1)
+    return total
+
+
 def _is_complete_png(path):
-    """验证 PNG 分块边界、CRC、图像头、压缩数据和结束块。"""
+    """验证 PNG 结构，并将 IDAT 解压输出严格限制为图像规范长度。"""
     import struct
     import zlib
 
@@ -23,6 +54,8 @@ def _is_complete_png(path):
             first = True
             seen_idat = False
             idat_ended = False
+            expected_output = None
+            output_count = 0
             decompressor = zlib.decompressobj()
             while True:
                 header = image.read(8)
@@ -42,23 +75,44 @@ def _is_complete_png(path):
                     if chunk_type != b"IHDR" or length != 13:
                         return False
                     width, height = struct.unpack(">II", data[:8])
-                    # 防止异常尺寸 PNG 触发过大的解压/处理负担；手机截图远低于此上限。
                     if width == 0 or height == 0 or width > 16384 or height > 16384:
                         return False
                     if width * height > 64 * 1024 * 1024:
                         return False
+                    bit_depth, color_type, compression, filter_method, interlace = data[8:]
+                    if compression != 0 or filter_method != 0:
+                        return False
+                    expected_output = _png_expected_bytes(
+                        width, height, bit_depth, color_type, interlace
+                    )
+                    if expected_output is None:
+                        return False
                     first = False
                 elif chunk_type == b"IHDR":
                     return False
+
                 if chunk_type == b"IDAT":
                     if idat_ended or decompressor.eof:
                         return False
                     seen_idat = True
-                    decompressor.decompress(data)
-                    if decompressor.unused_data or decompressor.unconsumed_tail:
-                        return False
+                    pending = data
+                    while pending:
+                        # 多解压 1 字节即可识别超长数据；绝不无界展开压缩流。
+                        remaining = expected_output + 1 - output_count
+                        if remaining <= 0:
+                            return False
+                        decoded = decompressor.decompress(pending, remaining)
+                        output_count += len(decoded)
+                        if output_count > expected_output:
+                            return False
+                        pending = decompressor.unconsumed_tail
+                        if decompressor.unused_data:
+                            return False
+                        if pending and not decoded:
+                            return False
                 elif chunk_type == b"IEND":
-                    if length != 0 or not seen_idat or not decompressor.eof:
+                    if (length != 0 or not seen_idat or not decompressor.eof
+                            or output_count != expected_output):
                         return False
                     return image.read(1) == b""
                 elif seen_idat:
